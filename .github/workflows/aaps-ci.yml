@@ -16,6 +16,7 @@ on:
           - o5-testing
 
           # AAPS 4.0
+          - 4.0.1
           - 4.0.0
 
           # AAPS 3.4
