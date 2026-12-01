@@ -470,7 +470,32 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager --install "platforms;android-37.1"
+
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [[ -z "$SDK_ROOT" || ! -d "$SDK_ROOT" ]]; then
+            echo "::error::Android SDK root not found (ANDROID_HOME/ANDROID_SDK_ROOT)"
+            exit 1
+          fi
+
+          # Android Command-Line Tools are installed in the SDK directory,
+          # but GitHub's PATH may not include their bin directory.
+          SDK_MANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [[ ! -x "$SDK_MANAGER" ]]; then
+            SDK_MANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          fi
+          if [[ -z "$SDK_MANAGER" || ! -x "$SDK_MANAGER" ]]; then
+            echo "::error::sdkmanager not found under $SDK_ROOT/cmdline-tools"
+            exit 1
+          fi
+
+          echo "Using Android SDK manager: $SDK_MANAGER"
+          "$SDK_MANAGER" --sdk_root="$SDK_ROOT" --install "platforms;android-37.1"
+
+          if [[ ! -f "$SDK_ROOT/platforms/android-37.1/android.jar" ]]; then
+            echo "::error::Android SDK platform 37.1 not installed successfully"
+            exit 1
+          fi
+          echo "Android SDK platform 37.1 ready."
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
