@@ -14,6 +14,7 @@ on:
           - o5
           - dev
           - o5-testing
+          - tandem-mobi   # Andy Rozman's experimental Tandem Mobi driver
 
           # AAPS 4.0
           - 4.0.1
@@ -300,6 +301,18 @@ jobs:
               git checkout --detach refs/remotes/personal/o5-testing
               ;;
 
+            tandem-mobi)
+              echo "Fetching Andy Rozman's Tandem Mobi dev4 beta..."
+
+              git remote add tandem \
+                https://github.com/andyrozman/AndroidAPS.git || true
+
+              git fetch tandem \
+                +refs/heads/andy_tandem_dev4:refs/remotes/tandem/andy_tandem_dev4
+
+              git checkout --detach refs/remotes/tandem/andy_tandem_dev4
+              ;;
+
             *)
               echo "Fetching official AAPS tag: $SOURCE"
 
@@ -334,6 +347,14 @@ jobs:
             echo "Omnipod 5 module found."
           fi
 
+          if [[ "$SOURCE" == "tandem-mobi" ]]; then
+            echo "Checking Tandem Mobi module..."
+
+            grep -Fq "include ':pump:tandem'" settings.gradle
+
+            echo "Tandem Mobi module found."
+          fi
+
           echo "Source verification completed."
 
       - name: Determine JVM version
@@ -344,7 +365,7 @@ jobs:
           SOURCE="${{ github.event.inputs.tagName }}"
 
           case "$SOURCE" in
-            o5|dev|o5-testing)
+            o5|dev|o5-testing|tandem-mobi)
               JAVA_VERSION=21
               ;;
 
@@ -442,6 +463,14 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
           distribution: 'temurin'
           cache: gradle
+
+      # Tandem's latest source compiles against API 37.1, which may not be present on every runner.
+      - name: Install Android SDK 37.1 for Tandem Mobi
+        if: ${{ github.event.inputs.tagName == 'tandem-mobi' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install "platforms;android-37.1"
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
