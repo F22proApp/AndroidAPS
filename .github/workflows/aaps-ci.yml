@@ -17,6 +17,7 @@ on:
           - tandem-mobi   # Andy Rozman's experimental Tandem Mobi driver
 
           # AAPS 4.0
+          - 4.0.2
           - 4.0.1
           - 4.0.0
 
